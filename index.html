@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informal Attendance Calculator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">IT-C SEM III</span>
+    <h1>Informal Attendance Calculator</h1>
+    <p class="sub">Pick a subject, enter classes you've missed, see where you land.</p>
+  </header>
+
+  <div class="card">
+    <label>Subject</label>
+    <div class="subject-grid" id="subjectGrid"></div>
+    <div class="meta-row">
+      <span id="metaTotal">—</span>
+      <span id="metaAttended">—</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="missDays">Classes you've missed <span style="text-transform:none;font-weight:400;">(till today)</span></label>
+    <input type="number" id="missDays" min="0" placeholder="0" inputmode="numeric">
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <span class="pct-label" style="display:block;margin-bottom:8px;">CURRENT STANDING</span>
+    <div class="pct-row">
+      <div class="pct" id="pctVal">0%</div>
+      <div class="pct-label" id="pctSub">0 / 0 classes attended</div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+
+    <div class="status-line" id="statusLine">—</div>
+
+    <div class="marks-row">
+      <span class="marks-label">Provisional Marks</span>
+      <span class="marks-val" id="marksVal">0</span>
+    </div>
+    <div class="scale" id="scaleRow"></div>
+  </div>
+
+  <div class="card">
+    <label for="targetPct">Target attendance %</label>
+    <input type="number" id="targetPct" min="1" max="100" placeholder="e.g. 75" inputmode="numeric">
+    <div class="target-result" id="targetResult"></div>
+  </div>
+
+  <div class="empty-hint" id="emptyHint">Select a subject above to begin</div>
+
+  <div class="criteria-note">
+    <b>Marks criteria</b> — &lt;75%: 0 · 75–79%: 1 · 80–84%: 2 · 85–89%: 3 · 90–94%: 4 · ≥95%: 5<br>
+    <b>Base classes held</b> (1 Jul – 24 Oct '26, holidays &amp; MSE-I already removed).
+  </div>
+</div>
+
+<div class="hd-mark">HD</div>
+
+<script src="script.js"></script>
+</body>
+</html>

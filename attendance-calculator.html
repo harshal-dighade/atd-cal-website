@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informal Attendance Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --ink:#161a1d;
+    --paper:#f6f4ee;
+    --card:#ffffff;
+    --line:#dcd7c9;
+    --accent:#2f6b4f;   /* deep green - "pass" */
+    --warn:#b5482a;     /* clay red - "risk" */
+    --mid:#c98a2c;      /* amber - "borderline" */
+    --muted:#7a7568;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Space Grotesk', sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    padding:24px 16px 60px;
+  }
+
+  .wrap{max-width:480px; margin:0 auto;}
+
+  header{
+    margin-bottom:28px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:700;
+    display:block;
+    margin-bottom:8px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-size:34px;
+    font-weight:700;
+    font-style:italic;
+    letter-spacing:-.01em;
+    margin:0 0 6px;
+    line-height:1.08;
+  }
+  .sub{
+    font-size:14px;
+    color:var(--muted);
+    margin:0;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:16px;
+  }
+
+  label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+
+  .subject-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:8px;
+  }
+  .subject-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    font-weight:700;
+    padding:12px 4px;
+    border-radius:8px;
+    border:1.5px solid var(--line);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+    text-align:center;
+    transition:all .15s ease;
+  }
+  .subject-btn:hover{ border-color:var(--ink); }
+  .subject-btn.active{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:14px;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  input[type=number]{
+    width:100%;
+    padding:14px;
+    font-size:20px;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    border:2px solid var(--accent);
+    border-radius:8px;
+    background:#eef6f1;
+    color:var(--ink);
+    box-shadow:0 0 0 3px rgba(47,107,79,0.08);
+  }
+  input[type=number]:focus{
+    outline:none;
+    border-color:var(--ink);
+    box-shadow:0 0 0 3px rgba(22,26,29,0.1);
+  }
+  input[type=number]::placeholder{ color:#8fae9d; }
+
+  .result-card{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:14px;
+    padding:24px 20px;
+    display:none;
+    margin-bottom:16px;
+  }
+  .result-card.show{ display:block; }
+
+  .pct-row{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .pct{
+    font-size:48px;
+    font-weight:700;
+    line-height:1;
+  }
+  .pct-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:#b8b3a5;
+  }
+
+  .bar-track{
+    height:8px;
+    background:#3a3d38;
+    border-radius:4px;
+    overflow:hidden;
+    margin-bottom:18px;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:4px;
+    transition:width .3s ease;
+  }
+
+  .status-line{
+    font-size:14px;
+    margin-bottom:18px;
+    padding-bottom:18px;
+    border-bottom:1px solid #3a3d38;
+  }
+
+  .marks-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .marks-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:#b8b3a5;
+  }
+  .marks-val{
+    font-size:32px;
+    font-weight:700;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  .scale{
+    margin-top:18px;
+    display:flex;
+    gap:4px;
+  }
+  .scale-seg{
+    flex:1;
+    height:4px;
+    border-radius:2px;
+    background:#3a3d38;
+  }
+  .scale-seg.filled{ background:var(--paper); }
+
+  .criteria-note{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    line-height:1.6;
+    margin-top:20px;
+    padding-top:16px;
+    border-top:1px dashed var(--line);
+  }
+  .criteria-note b{ color:var(--ink); }
+
+  .hd-mark{
+    position:fixed;
+    bottom:14px;
+    right:14px;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--card);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.02em;
+    color:var(--muted);
+    opacity:.55;
+    user-select:none;
+    z-index:5;
+  }
+
+  .target-result{
+    display:none;
+    margin-top:16px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+  }
+  .target-result.show{ display:block; }
+  .target-result .big{
+    font-size:26px;
+    font-weight:700;
+    line-height:1.3;
+  }
+  .target-result .big b{
+    font-family:'JetBrains Mono', monospace;
+  }
+  .target-result.ok .big b{ color:var(--accent); }
+  .target-result.warn .big b{ color:var(--warn); }
+  .target-result .small{
+    font-size:12.5px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+
+  .empty-hint{
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    padding:20px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">IT-C SEM III</span>
+    <h1>Informal Attendance Calculator</h1>
+    <p class="sub">Pick a subject, enter classes you've missed, see where you land.</p>
+  </header>
+
+  <div class="card">
+    <label>Subject</label>
+    <div class="subject-grid" id="subjectGrid"></div>
+    <div class="meta-row">
+      <span id="metaTotal">—</span>
+      <span id="metaAttended">—</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="missDays">Classes you've missed <span style="text-transform:none;font-weight:400;">(till today)</span></label>
+    <input type="number" id="missDays" min="0" placeholder="0" inputmode="numeric">
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <span class="pct-label" style="display:block;margin-bottom:8px;">CURRENT STANDING</span>
+    <div class="pct-row">
+      <div class="pct" id="pctVal">0%</div>
+      <div class="pct-label" id="pctSub">0 / 0 classes attended</div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+
+    <div class="status-line" id="statusLine">—</div>
+
+    <div class="marks-row">
+      <span class="marks-label">Provisional Marks</span>
+      <span class="marks-val" id="marksVal">0</span>
+    </div>
+    <div class="scale" id="scaleRow"></div>
+  </div>
+
+  <div class="card">
+    <label for="targetPct">Target attendance %</label>
+    <input type="number" id="targetPct" min="1" max="100" placeholder="e.g. 75" inputmode="numeric">
+    <div class="target-result" id="targetResult"></div>
+  </div>
+
+  <div class="empty-hint" id="emptyHint">Select a subject above to begin</div>
+
+  <div class="criteria-note">
+    <b>Marks criteria</b> — &lt;75%: 0 · 75–79%: 1 · 80–84%: 2 · 85–89%: 3 · 90–94%: 4 · ≥95%: 5<br>
+    <b>Base classes held</b> (1 Jul – 24 Oct '26, holidays &amp; MSE-I already removed).
+  </div>
+</div>
+
+<div class="hd-mark">HD</div>
+
+<script>
+  // Classes held so far (1 Jul – 16 Jul, today) and total for term (1 Jul – 24 Oct 2026, holidays/MSE-I removed)
+  const subjects = {
+    LA:   { name: 'LA',   full: 'Linear Algebra',                  soFar: 9, total: 59 },
+    OOP:  { name: 'OOP',  full: 'Object Oriented Programming',     soFar: 8, total: 44 },
+    CAO:  { name: 'CAO',  full: 'Computer Architecture & Org.',    soFar: 7, total: 44 },
+    FOME: { name: 'FOME', full: 'Fundamentals of Mgmt. & Econ.',   soFar: 8, total: 45 },
+    DSPD: { name: 'DSPD', full: 'Data Structure & Program Design', soFar: 7, total: 45 },
+    ESPM: { name: 'ESPM', full: 'Env. Sustainability & Pollution', soFar: 5, total: 30 },
+  };
+  const TODAY_LABEL = '16 Jul 2026';
+
+  let activeKey = null;
+  const grid = document.getElementById('subjectGrid');
+  const missInput = document.getElementById('missDays');
+  const targetInput = document.getElementById('targetPct');
+  const resultCard = document.getElementById('resultCard');
+  const targetResult = document.getElementById('targetResult');
+  const emptyHint = document.getElementById('emptyHint');
+  const metaTotal = document.getElementById('metaTotal');
+  const metaAttended = document.getElementById('metaAttended');
+
+  Object.keys(subjects).forEach(key => {
+    const btn = document.createElement('button');
+    btn.className = 'subject-btn';
+    btn.textContent = subjects[key].name;
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      activeKey = key;
+      document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      metaTotal.textContent = subjects[key].full;
+      metaAttended.textContent = `${subjects[key].total} classes total`;
+      emptyHint.style.display = 'none';
+      calculate();
+    });
+    grid.appendChild(btn);
+  });
+
+  function marksFromPct(pct){
+    if(pct < 75) return 0;
+    if(pct < 80) return 1;
+    if(pct < 85) return 2;
+    if(pct < 90) return 3;
+    if(pct < 95) return 4;
+    return 5;
+  }
+
+  function calculate(){
+    if(!activeKey){
+      resultCard.classList.remove('show');
+      targetResult.classList.remove('show');
+      return;
+    }
+    const total = subjects[activeKey].total;
+
+    let missedTillToday = parseInt(missInput.value, 10);
+    if(isNaN(missedTillToday) || missedTillToday < 0) missedTillToday = 0;
+    if(missedTillToday > total) missedTillToday = total;
+
+    const attended = total - missedTillToday;
+    const pct = total > 0 ? (attended / total) * 100 : 0;
+    const pctRounded = Math.round(pct * 10) / 10;
+    const marks = marksFromPct(pct);
+
+    document.getElementById('pctVal').textContent = pctRounded + '%';
+    document.getElementById('pctSub').textContent = `${attended} / ${total} classes attended`;
+    document.getElementById('barFill').style.width = Math.min(pct,100) + '%';
+
+    let barColor = '#b5482a';
+    let statusText = '';
+    if(pct < 75){
+      barColor = '#b5482a';
+      statusText = `🚫 You are detained. ${Math.ceil(0.75*total - attended)} more class${Math.ceil(0.75*total-attended)===1?'':'es'} needed to clear the cutoff (assuming no further absences). Better bring that medical certificate 😉`;
+    } else if(pct < 85){
+      barColor = '#c98a2c';
+      statusText = `Above cutoff, but there's room to climb the marks ladder.`;
+    } else {
+      barColor = '#2f6b4f';
+      statusText = `Comfortably clear of the 75% cutoff.`;
+    }
+    document.getElementById('barFill').style.background = barColor;
+    document.getElementById('statusLine').textContent = statusText;
+    document.getElementById('marksVal').textContent = marks;
+
+    const scaleRow = document.getElementById('scaleRow');
+    scaleRow.innerHTML = '';
+    for(let i=1;i<=5;i++){
+      const seg = document.createElement('div');
+      seg.className = 'scale-seg' + (i <= marks ? ' filled' : '');
+      scaleRow.appendChild(seg);
+    }
+
+    resultCard.classList.add('show');
+    calculateTarget(total, missedTillToday);
+  }
+
+  function calculateTarget(total, missedTillToday){
+    missedTillToday = missedTillToday || 0;
+    const raw = targetInput.value;
+    if(raw === '' || raw === null){
+      targetResult.classList.remove('show');
+      return;
+    }
+    let target = parseFloat(raw);
+    if(isNaN(target)) { targetResult.classList.remove('show'); return; }
+    if(target < 0) target = 0;
+    if(target > 100) target = 100;
+
+    const requiredClasses = Math.ceil((target/100) * total);
+    const maxMissable = total - requiredClasses;
+    const stillMissable = maxMissable - missedTillToday;
+
+    targetResult.classList.add('show');
+
+    if(requiredClasses > total){
+      targetResult.classList.remove('ok');
+      targetResult.classList.add('warn');
+      targetResult.innerHTML = `<div class="big">Not achievable — only <b>${total}</b> classes exist this term.</div>`;
+    } else if(missedTillToday === 0){
+      targetResult.classList.remove('warn');
+      targetResult.classList.add('ok');
+      targetResult.innerHTML = `
+        <div class="big">Attend <b>${requiredClasses}</b> / ${total} classes</div>
+        <div class="small">to reach ${target}% — meaning you can miss at most <b>${maxMissable}</b> class${maxMissable===1?'':'es'} the whole term.</div>
+      `;
+    } else if(stillMissable >= 0){
+      targetResult.classList.remove('warn');
+      targetResult.classList.add('ok');
+      targetResult.innerHTML = `
+        <div class="big">Attend <b>${requiredClasses}</b> / ${total} classes</div>
+        <div class="small">You've already missed <b>${missedTillToday}</b> till today — that's fine, you can still miss <b>${stillMissable}</b> more${stillMissable===0?' (no room left)':''} and hit ${target}%.</div>
+      `;
+    } else {
+      targetResult.classList.remove('ok');
+      targetResult.classList.add('warn');
+      const over = Math.abs(stillMissable);
+      targetResult.innerHTML = `
+        <div class="big">Attend <b>${requiredClasses}</b> / ${total} classes</div>
+        <div class="small">The <b>${missedTillToday}</b> classes you've already missed till today already goes <b>${over}</b> over the limit for ${target}% — you can't afford to miss any more, and you'd need extra credit or condonation to recover.</div>
+      `;
+    }
+  }
+
+  missInput.addEventListener('input', calculate);
+  targetInput.addEventListener('input', () => {
+    if(activeKey){
+      let missedTillToday = parseInt(missInput.value, 10);
+      if(isNaN(missedTillToday) || missedTillToday < 0) missedTillToday = 0;
+      calculateTarget(subjects[activeKey].total, missedTillToday);
+    }
+  });
+</script>
+
+</body>
+</html>
